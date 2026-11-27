@@ -1,0 +1,163 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
+import { motion } from "framer-motion";
+import { ArrowDown, Layers, Cpu, Globe } from "lucide-react";
+import { PROJECTS, type ProjectItem } from "@/data/projects";
+import Navbar from "./Navbar";
+import ScrollSection3D from "./ScrollSection3D";
+import Carousel3D from "./Carousel3D";
+import ProjectGrid from "./ProjectGrid";
+import ProjectModal from "./ProjectModal";
+
+const Scene3D = dynamic(() => import("./Scene3D"), { ssr: false });
+
+export default function ShowcaseClient() {
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
+    null
+  );
+
+  const aiProjects = useMemo(
+    () => PROJECTS.filter((p) => p.category === "AI & Produtos"),
+    []
+  );
+
+  const commercialProjects = useMemo(
+    () => PROJECTS.filter((p) => p.category === "Comercial & Landings"),
+    []
+  );
+
+  return (
+    <div id="topo" className="relative min-h-screen bg-[#09090b] text-zinc-50">
+      {/* Cena WebGL 3D reativa ao scroll */}
+      <Scene3D />
+
+      <Navbar totalProjects={PROJECTS.length} />
+
+      <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-24 sm:px-6">
+        {/* HERO CLEAN & EXPLICATIVO */}
+        <section className="flex min-h-[78vh] flex-col justify-center py-12">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: "easeOut" }}
+            className="max-w-3xl"
+          >
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+              Portfólio & Ecossistema Digital
+            </div>
+
+            <h1 className="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
+              Todos os meus projetos{" "}
+              <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+                no ar
+              </span>
+              , em um só lugar.
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+              Uma vitrine interativa e resumida reunindo plataformas de IA,
+              aplicações SaaS, landing pages comerciais e projetos publicados
+              na Vercel, Netlify, Lovable e GitHub.
+            </p>
+
+            {/* Métricas resumidas */}
+            <div className="mt-8 grid max-w-xl grid-cols-3 gap-3 sm:gap-4">
+              <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                  <Globe className="h-3.5 w-3.5 text-indigo-400" />
+                  Publicados
+                </div>
+                <p className="mt-1.5 text-2xl font-semibold text-white">
+                  {PROJECTS.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                  <Cpu className="h-3.5 w-3.5 text-sky-400" />
+                  IA & Craft
+                </div>
+                <p className="mt-1.5 text-2xl font-semibold text-white">
+                  {aiProjects.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                  <Layers className="h-3.5 w-3.5 text-emerald-400" />
+                  Comerciais
+                </div>
+                <p className="mt-1.5 text-2xl font-semibold text-white">
+                  {commercialProjects.length}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <a
+                href="#produtos"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                Explorar em 3D
+                <ArrowDown className="h-4 w-4" />
+              </a>
+              <a
+                href="#catalogo"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-white/25 hover:bg-white/[0.08]"
+              >
+                Ver índice completo
+              </a>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* SEÇÃO 1: CARROSSEL 3D — AI & PRODUTOS */}
+        <ScrollSection3D id="produtos" className="py-16 sm:py-20">
+          <Carousel3D
+            badge="Carrossel 3D • Ecossistema Craft & IA"
+            title="Produtos Digitais & Inteligência Artificial"
+            subtitle="Aplicações focadas em RAG, automação, carreira, precificação e catálogos inteligentes."
+            projects={aiProjects}
+            onSelectProject={setSelectedProject}
+          />
+        </ScrollSection3D>
+
+        {/* SEÇÃO 2: CARROSSEL 3D — SITES COMERCIAIS & LANDINGS */}
+        <ScrollSection3D id="comercial" className="py-16 sm:py-20">
+          <Carousel3D
+            badge="Carrossel 3D • Landings & Negócios"
+            title="Sites Comerciais & Vitrine de Marcas"
+            subtitle="Páginas de alta conversão para mobilidade elétrica, engenharia, moda e negócios locais."
+            projects={commercialProjects}
+            onSelectProject={setSelectedProject}
+            autoPlayMs={6500}
+          />
+        </ScrollSection3D>
+
+        {/* SEÇÃO 3: CATÁLOGO COMPLETO */}
+        <ScrollSection3D id="catalogo" className="py-16 sm:py-20">
+          <ProjectGrid
+            projects={PROJECTS}
+            onSelectProject={setSelectedProject}
+          />
+        </ScrollSection3D>
+      </main>
+
+      {/* Footer Minimalista */}
+      <footer className="relative z-10 border-t border-white/10 bg-[#09090b]/80 py-8 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6">
+          <p>MainCraft Hub — Vitrine 3D de Projetos Publicados</p>
+          <p className="font-mono">
+            Next.js • React Three Fiber • Framer Motion
+          </p>
+        </div>
+      </footer>
+
+      <ProjectModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
+    </div>
+  );
+}
