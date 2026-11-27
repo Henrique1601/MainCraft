@@ -30,15 +30,18 @@ export default function Navbar({ totalProjects }: { totalProjects: number }) {
           <span>MainCraft</span>
         </a>
 
-        <nav className="hidden items-center gap-7 text-xs font-medium text-zinc-400 md:flex">
+        <nav className="hidden items-center gap-6 text-xs font-medium text-zinc-400 md:flex">
           <a href="#produtos" className="transition hover:text-white">
-            Produtos 3D
+            IA & Produtos
           </a>
           <a href="#comercial" className="transition hover:text-white">
-            Sites Comerciais
+            Comerciais
+          </a>
+          <a href="#labs" className="transition hover:text-white">
+            Labs 3D
           </a>
           <a href="#catalogo" className="transition hover:text-white">
-            Catálogo Completo
+            Catálogo
           </a>
         </nav>
 

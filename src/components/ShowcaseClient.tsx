@@ -3,8 +3,8 @@
 import { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { ArrowDown, ArrowUp, Layers, Cpu, Globe, Code2 } from "lucide-react";
-import { PROJECTS, type ProjectItem } from "@/data/projects";
+import { ArrowDown, ArrowUp, Layers, Cpu, Globe, Code2, Terminal } from "lucide-react";
+import type { ProjectItem } from "@/data/projects";
 import Navbar from "./Navbar";
 import ScrollSection3D from "./ScrollSection3D";
 import Carousel3D from "./Carousel3D";
@@ -13,19 +13,43 @@ import ProjectModal from "./ProjectModal";
 
 const Scene3D = dynamic(() => import("./Scene3D"), { ssr: false });
 
-export default function ShowcaseClient() {
+const STACK_PILLARS = [
+  {
+    title: "Frontend & Motion 3D",
+    items: "Next.js 16, React 19, TypeScript, Tailwind CSS, Three.js, Framer Motion",
+  },
+  {
+    title: "Dados & Backend",
+    items: "Prisma, Drizzle, Neon Postgres, MongoDB, IndexedDB (Offline-first PWAs)",
+  },
+  {
+    title: "IA & Automação",
+    items: "Google Gemini API, RAG, MCP Servers, OCR, Agentes Autônomos Full-Mesh",
+  },
+];
+
+export default function ShowcaseClient({
+  projects,
+}: {
+  projects: ProjectItem[];
+}) {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
 
   const aiProjects = useMemo(
-    () => PROJECTS.filter((p) => p.category === "AI & Produtos"),
-    []
+    () => projects.filter((p) => p.category === "AI & Produtos"),
+    [projects]
   );
 
   const commercialProjects = useMemo(
-    () => PROJECTS.filter((p) => p.category === "Comercial & Landings"),
-    []
+    () => projects.filter((p) => p.category === "Comercial & Landings"),
+    [projects]
+  );
+
+  const labsProjects = useMemo(
+    () => projects.filter((p) => p.category === "Utilitários & Labs"),
+    [projects]
   );
 
   return (
@@ -33,7 +57,7 @@ export default function ShowcaseClient() {
       {/* Cena WebGL 3D reativa ao scroll */}
       <Scene3D />
 
-      <Navbar totalProjects={PROJECTS.length} />
+      <Navbar totalProjects={projects.length} />
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-24 sm:px-6">
         {/* HERO CLEAN & EXPLICATIVO */}
@@ -71,7 +95,7 @@ export default function ShowcaseClient() {
                   Publicados
                 </div>
                 <p className="mt-1.5 text-2xl font-semibold text-white">
-                  {PROJECTS.length}
+                  {projects.length}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
@@ -113,7 +137,7 @@ export default function ShowcaseClient() {
         </section>
 
         {/* SEÇÃO 1: CARROSSEL 3D — AI & PRODUTOS */}
-        <ScrollSection3D id="produtos" className="py-16 sm:py-20">
+        <ScrollSection3D id="produtos" className="py-14 sm:py-18">
           <Carousel3D
             badge="Carrossel 3D • Ecossistema Craft & IA"
             title="Produtos Digitais & Inteligência Artificial"
@@ -124,7 +148,7 @@ export default function ShowcaseClient() {
         </ScrollSection3D>
 
         {/* SEÇÃO 2: CARROSSEL 3D — SITES COMERCIAIS & LANDINGS */}
-        <ScrollSection3D id="comercial" className="py-16 sm:py-20">
+        <ScrollSection3D id="comercial" className="py-14 sm:py-18">
           <Carousel3D
             badge="Carrossel 3D • Landings & Negócios"
             title="Sites Comerciais & Vitrine de Marcas"
@@ -135,15 +159,52 @@ export default function ShowcaseClient() {
           />
         </ScrollSection3D>
 
-        {/* SEÇÃO 3: CATÁLOGO COMPLETO */}
-        <ScrollSection3D id="catalogo" className="py-16 sm:py-20">
+        {/* SEÇÃO 3: CARROSSEL 3D — UTILITÁRIOS, PWAS & LABS */}
+        <ScrollSection3D id="labs" className="py-14 sm:py-18">
+          <Carousel3D
+            badge="Carrossel 3D • Operações & Labs"
+            title="Utilitários, PWAs & Ferramentas de Campo"
+            subtitle="Aplicações offline-first, leitura OCR de medidores, dashboards analíticos e ferramentas web."
+            projects={labsProjects}
+            onSelectProject={setSelectedProject}
+            autoPlayMs={7000}
+          />
+        </ScrollSection3D>
+
+        {/* BLOCO STACK & ECOSSISTEMA */}
+        <ScrollSection3D className="py-10">
+          <div className="rounded-3xl border border-white/10 bg-[#111115]/75 p-6 backdrop-blur-xl sm:p-8">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-sky-300">
+              <Terminal className="h-3.5 w-3.5" />
+              Stack & Ecossistema
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {STACK_PILLARS.map((pillar) => (
+                <div
+                  key={pillar.title}
+                  className="rounded-2xl border border-white/10 bg-white/[0.02] p-4"
+                >
+                  <h3 className="text-sm font-semibold text-white">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                    {pillar.items}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </ScrollSection3D>
+
+        {/* SEÇÃO 4: CATÁLOGO COMPLETO */}
+        <ScrollSection3D id="catalogo" className="py-14 sm:py-18">
           <ProjectGrid
-            projects={PROJECTS}
+            projects={projects}
             onSelectProject={setSelectedProject}
           />
         </ScrollSection3D>
 
-        {/* SEÇÃO 4: CTA FINAL ENXUTO */}
+        {/* SEÇÃO 5: CTA FINAL ENXUTO */}
         <ScrollSection3D className="pt-8 pb-6">
           <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-white/10 bg-[#111115]/80 p-8 backdrop-blur-xl sm:flex-row sm:items-center sm:p-10">
             <div>
@@ -155,7 +216,7 @@ export default function ShowcaseClient() {
               </h2>
               <p className="mt-1.5 max-w-xl text-sm text-zinc-400">
                 Todo o ecossistema está organizado e versionado no GitHub com
-                deploy contínuo.
+                sincronização e deploy contínuo.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -186,7 +247,7 @@ export default function ShowcaseClient() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6">
           <p>MainCraft Hub — Vitrine 3D de Projetos Publicados</p>
           <p className="font-mono">
-            Next.js • React Three Fiber • Framer Motion
+            Next.js • React Three Fiber • Framer Motion • GitHub Auto-Sync
           </p>
         </div>
       </footer>
