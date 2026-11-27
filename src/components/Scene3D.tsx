@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Sparkles } from "@react-three/drei";
+import { Float, Html, OrbitControls, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
+import type { ProjectItem } from "@/data/projects";
 
 const COLOR_INDIGO = new THREE.Color("#6366f1");
 const COLOR_EMERALD = new THREE.Color("#10b981");
@@ -22,8 +23,8 @@ function createConstellationData(
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
   for (let i = 0; i < count; i++) {
-    const y = 1 - (i / (count - 1)) * 2;
-    const r = Math.sqrt(1 - y * y);
+    const y = 1 - (i / Math.max(1, count - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = goldenAngle * i;
 
     pointPositions[i * 3] = Math.cos(theta) * r * radius;
@@ -64,14 +65,104 @@ function createConstellationData(
   };
 }
 
+function ProjectOrbitNode({
+  project,
+  position,
+  isHovered,
+  onHover,
+  onSelect,
+}: {
+  project: ProjectItem;
+  position: [number, number, number];
+  isHovered: boolean;
+  onHover: (id: string | null) => void;
+  onSelect: (project: ProjectItem) => void;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    if (!meshRef.current) return;
+    const targetScale = isHovered ? 1.75 : 1;
+    meshRef.current.scale.setScalar(
+      damp(meshRef.current.scale.x, targetScale, 12, dt)
+    );
+  });
+
+  return (
+    <group position={position}>
+      <mesh
+        ref={meshRef}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "pointer";
+          onHover(project.id);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "auto";
+          onHover(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "auto";
+          onSelect(project);
+        }}
+      >
+        <sphereGeometry args={[0.055, 16, 16]} />
+        <meshStandardMaterial
+          color={project.accent}
+          emissive={project.accent}
+          emissiveIntensity={isHovered ? 2.4 : 1.15}
+        />
+      </mesh>
+
+      {isHovered && (
+        <Html
+          center
+          distanceFactor={7}
+          style={{ pointerEvents: "none" }}
+          position={[0, 0.16, 0]}
+        >
+          <div className="w-56 rounded-xl border border-white/20 bg-[#0d0d12]/95 p-3 text-left shadow-2xl backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-indigo-300">
+                {project.platform}
+              </span>
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                {project.isOnline === false ? "Oscilando" : project.status}
+              </span>
+            </div>
+            <p className="mt-1 truncate text-xs font-semibold text-white">
+              {project.name}
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-zinc-400">
+              {project.summary}
+            </p>
+            <p className="mt-2 font-mono text-[10px] text-sky-300">
+              Clique para abrir detalhes →
+            </p>
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
 function ScrollReactiveGlobe({
   targetProgress,
   pointerTarget,
   reducedMotion,
+  interactive,
+  projects,
+  onSelectProject,
 }: {
   targetProgress: React.MutableRefObject<number>;
   pointerTarget: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
+  interactive: boolean;
+  projects: ProjectItem[];
+  onSelectProject: (project: ProjectItem) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const globeRef = useRef<THREE.Group>(null);
@@ -86,6 +177,7 @@ function ScrollReactiveGlobe({
   const smoothProgress = useRef(0);
   const smoothPointer = useRef({ x: 0, y: 0 });
   const tempColor = useRef(new THREE.Color());
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const { pointsGeo, linesGeo } = useMemo(() => {
     const { pointPositions, linePositions } = createConstellationData(
@@ -103,10 +195,24 @@ function ScrollReactiveGlobe({
     return { pointsGeo: pGeo, linesGeo: lGeo };
   }, []);
 
+  const projectNodes = useMemo(() => {
+    const count = Math.max(1, projects.length);
+    const { pointPositions } = createConstellationData(count, 1.48, 0.9);
+    return projects.map((project, idx) => ({
+      project,
+      position: [
+        pointPositions[idx * 3],
+        pointPositions[idx * 3 + 1],
+        pointPositions[idx * 3 + 2],
+      ] as [number, number, number],
+    }));
+  }, [projects]);
+
   useEffect(() => {
     return () => {
       pointsGeo.dispose();
       linesGeo.dispose();
+      document.body.style.cursor = "auto";
     };
   }, [pointsGeo, linesGeo]);
 
@@ -124,13 +230,13 @@ function ScrollReactiveGlobe({
 
     smoothPointer.current.x = damp(
       smoothPointer.current.x,
-      reducedMotion ? 0 : pointerTarget.current.x,
+      reducedMotion || interactive ? 0 : pointerTarget.current.x,
       4.5,
       dt
     );
     smoothPointer.current.y = damp(
       smoothPointer.current.y,
-      reducedMotion ? 0 : pointerTarget.current.y,
+      reducedMotion || interactive ? 0 : pointerTarget.current.y,
       4.5,
       dt
     );
@@ -160,11 +266,17 @@ function ScrollReactiveGlobe({
     }
 
     if (groupRef.current) {
-      const targetX =
-        Math.sin(p * Math.PI * 2) * 1.35 + 1.35 + smoothPointer.current.x * 0.18;
-      const targetY =
-        THREE.MathUtils.lerp(0.22, -0.45, p) + smoothPointer.current.y * 0.14;
-      const targetZ = THREE.MathUtils.lerp(0, -1.4, Math.sin(p * Math.PI));
+      const targetX = interactive
+        ? 0
+        : Math.sin(p * Math.PI * 2) * 1.35 +
+          1.35 +
+          smoothPointer.current.x * 0.18;
+      const targetY = interactive
+        ? 0
+        : THREE.MathUtils.lerp(0.22, -0.45, p) + smoothPointer.current.y * 0.14;
+      const targetZ = interactive
+        ? 0.45
+        : THREE.MathUtils.lerp(0, -1.4, Math.sin(p * Math.PI));
 
       groupRef.current.position.x = damp(
         groupRef.current.position.x,
@@ -186,7 +298,7 @@ function ScrollReactiveGlobe({
       );
     }
 
-    if (globeRef.current) {
+    if (globeRef.current && !interactive) {
       globeRef.current.rotation.y = damp(
         globeRef.current.rotation.y,
         p * Math.PI * 3.0 + t * 0.14 + smoothPointer.current.x * 0.35,
@@ -204,22 +316,26 @@ function ScrollReactiveGlobe({
     if (!reducedMotion) {
       if (outerOrbitRef.current) {
         outerOrbitRef.current.rotation.z += dt * 0.28;
-        outerOrbitRef.current.rotation.x = damp(
-          outerOrbitRef.current.rotation.x,
-          Math.PI / 3 + p * 1.1,
-          8,
-          dt
-        );
+        if (!interactive) {
+          outerOrbitRef.current.rotation.x = damp(
+            outerOrbitRef.current.rotation.x,
+            Math.PI / 3 + p * 1.1,
+            8,
+            dt
+          );
+        }
       }
 
       if (innerOrbitRef.current) {
         innerOrbitRef.current.rotation.z -= dt * 0.38;
-        innerOrbitRef.current.rotation.y = damp(
-          innerOrbitRef.current.rotation.y,
-          -Math.PI / 4 - p * 1.4,
-          8,
-          dt
-        );
+        if (!interactive) {
+          innerOrbitRef.current.rotation.y = damp(
+            innerOrbitRef.current.rotation.y,
+            -Math.PI / 4 - p * 1.4,
+            8,
+            dt
+          );
+        }
       }
     }
   });
@@ -227,12 +343,12 @@ function ScrollReactiveGlobe({
   return (
     <group ref={groupRef} position={[1.35, 0.22, 0]}>
       <Float
-        speed={reducedMotion ? 0 : 1.3}
-        rotationIntensity={reducedMotion ? 0 : 0.2}
-        floatIntensity={reducedMotion ? 0 : 0.35}
+        speed={reducedMotion || interactive ? 0 : 1.3}
+        rotationIntensity={reducedMotion || interactive ? 0 : 0.2}
+        floatIntensity={reducedMotion || interactive ? 0 : 0.35}
       >
         <group ref={globeRef}>
-          {/* Núcleo metálico escuro para contraste da constelação */}
+          {/* Núcleo metálico escuro */}
           <mesh>
             <sphereGeometry args={[1.08, 32, 32]} />
             <meshStandardMaterial
@@ -246,27 +362,40 @@ function ScrollReactiveGlobe({
             />
           </mesh>
 
-          {/* Arestas da Constelação 3D (1 único draw call) */}
+          {/* Arestas da Constelação 3D */}
           <lineSegments geometry={linesGeo}>
             <lineBasicMaterial
               ref={linesMatRef}
               color="#6366f1"
               transparent
-              opacity={0.32}
+              opacity={interactive ? 0.38 : 0.3}
             />
           </lineSegments>
 
-          {/* Nós luminosos da Constelação Fibonacci */}
+          {/* Nós luminosos Fibonacci */}
           <points geometry={pointsGeo}>
             <pointsMaterial
               ref={pointsMatRef}
               color="#a5b4fc"
-              size={0.038}
+              size={0.036}
               sizeAttenuation
               transparent
-              opacity={0.95}
+              opacity={interactive ? 0.6 : 0.95}
             />
           </points>
+
+          {/* Nós interativos dos projetos reais */}
+          {interactive &&
+            projectNodes.map(({ project, position }) => (
+              <ProjectOrbitNode
+                key={project.id}
+                project={project}
+                position={position}
+                isHovered={hoveredId === project.id}
+                onHover={setHoveredId}
+                onSelect={onSelectProject}
+              />
+            ))}
         </group>
 
         {/* Órbita externa + satélite */}
@@ -319,7 +448,17 @@ function ScrollReactiveGlobe({
   );
 }
 
-export default function Scene3D() {
+export default function Scene3D({
+  projects = [],
+  interactive = false,
+  onSelectProject = () => {},
+  onExitInteractive,
+}: {
+  projects?: ProjectItem[];
+  interactive?: boolean;
+  onSelectProject?: (project: ProjectItem) => void;
+  onExitInteractive?: () => void;
+}) {
   const targetProgress = useRef(0);
   const maxScrollRef = useRef(1);
   const pointerTarget = useRef({ x: 0, y: 0 });
@@ -374,8 +513,12 @@ export default function Scene3D() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 opacity-85"
-      aria-hidden="true"
+      className={`fixed inset-0 transition-all duration-500 ${
+        interactive
+          ? "pointer-events-auto z-30 bg-[#09090b]/92 opacity-100 backdrop-blur-md"
+          : "pointer-events-none z-0 opacity-85"
+      }`}
+      aria-hidden={!interactive}
     >
       <Canvas
         dpr={[1, 1.25]}
@@ -394,7 +537,21 @@ export default function Scene3D() {
           targetProgress={targetProgress}
           pointerTarget={pointerTarget}
           reducedMotion={reducedMotion}
+          interactive={interactive}
+          projects={projects}
+          onSelectProject={onSelectProject}
         />
+
+        {interactive && (
+          <OrbitControls
+            enableZoom={false}
+            enablePan={false}
+            autoRotate={!reducedMotion}
+            autoRotateSpeed={0.55}
+            enableDamping
+            dampingFactor={0.08}
+          />
+        )}
 
         {!reducedMotion && (
           <Sparkles
@@ -408,7 +565,27 @@ export default function Scene3D() {
         )}
       </Canvas>
 
-      <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/40 via-transparent to-[#09090b]" />
+      {!interactive ? (
+        <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/40 via-transparent to-[#09090b]" />
+      ) : (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex flex-col items-center justify-center gap-3 px-4">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/15 bg-[#111115]/90 px-4 py-2 text-xs text-zinc-300 shadow-2xl backdrop-blur-xl">
+            <span>
+              Arraste para girar • Passe o mouse nos nós ({projects.length}{" "}
+              projetos) • Clique para abrir
+            </span>
+            {onExitInteractive && (
+              <button
+                type="button"
+                onClick={onExitInteractive}
+                className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                Voltar ao site
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

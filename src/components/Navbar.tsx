@@ -1,15 +1,19 @@
 "use client";
 
 import { motion, useScroll, useSpring } from "framer-motion";
-import { Boxes, Search } from "lucide-react";
+import { Boxes, Orbit, Search } from "lucide-react";
 
 interface NavbarProps {
   totalProjects: number;
+  constellationMode: boolean;
+  onToggleConstellation: () => void;
   onOpenCommandPalette: () => void;
 }
 
 export default function Navbar({
   totalProjects,
+  constellationMode,
+  onToggleConstellation,
   onOpenCommandPalette,
 }: NavbarProps) {
   const { scrollYProgress } = useScroll();
@@ -56,18 +60,32 @@ export default function Navbar({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={onToggleConstellation}
+            aria-pressed={constellationMode}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+              constellationMode
+                ? "border-indigo-400/60 bg-indigo-500/25 text-indigo-100 shadow-[0_0_20px_rgba(99,102,241,0.35)]"
+                : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+            }`}
+          >
+            <Orbit className="h-3.5 w-3.5 text-indigo-300" />
+            <span>Constelação 3D</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenCommandPalette}
             aria-label="Abrir busca rápida (Ctrl+K)"
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
           >
             <Search className="h-3.5 w-3.5 text-zinc-400" />
             <span className="hidden sm:inline">Buscar</span>
-            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+            <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline">
               Ctrl K
             </kbd>
           </button>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300 sm:inline-flex">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             {totalProjects} no ar
           </span>

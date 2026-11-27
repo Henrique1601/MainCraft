@@ -88,6 +88,7 @@ export default function ShowcaseClient({
     null
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [constellationMode, setConstellationMode] = useState(false);
   const [healthMap, setHealthMap] = useState<Record<string, boolean>>({});
 
   const { scrollY } = useScroll();
@@ -98,11 +99,13 @@ export default function ShowcaseClient({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
+      } else if (e.key === "Escape" && constellationMode && !selectedProject && !paletteOpen) {
+        setConstellationMode(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [constellationMode, selectedProject, paletteOpen]);
 
   useEffect(() => {
     let active = true;
@@ -144,10 +147,17 @@ export default function ShowcaseClient({
 
   return (
     <div id="topo" className="relative min-h-screen bg-[#09090b] text-zinc-50">
-      <Scene3D />
+      <Scene3D
+        projects={projects}
+        interactive={constellationMode}
+        onSelectProject={setSelectedProject}
+        onExitInteractive={() => setConstellationMode(false)}
+      />
 
       <Navbar
         totalProjects={projects.length}
+        constellationMode={constellationMode}
+        onToggleConstellation={() => setConstellationMode((prev) => !prev)}
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 

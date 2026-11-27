@@ -39,7 +39,16 @@ test.describe("MainCraft Showcase 3D", () => {
     // Avançar o primeiro carrossel 3D
     await page.getByRole("button", { name: "Próximo projeto" }).first().click();
 
-    // 3. Command Palette (Ctrl+K)
+    // 3. Modo Constelação 3D Interativo
+    const constellationBtn = page.getByRole("button", {
+      name: /Constelação 3D/i,
+    });
+    await constellationBtn.click();
+    await expect(page.getByText(/Arraste para girar/i)).toBeVisible();
+    await page.getByRole("button", { name: /Voltar ao site/i }).click();
+    await expect(page.getByText(/Arraste para girar/i)).toBeHidden();
+
+    // 4. Command Palette (Ctrl+K)
     await page.getByRole("button", { name: /Abrir busca rápida/i }).click();
     const paletteDialog = page.getByRole("dialog", {
       name: /Busca rápida de projetos/i,
