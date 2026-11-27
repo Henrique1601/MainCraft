@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import Image from "next/image";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Search,
@@ -9,7 +8,6 @@ import {
   Info,
   Sparkles,
   Code2,
-  Globe,
   ArrowUpDown,
 } from "lucide-react";
 import type {
@@ -17,6 +15,7 @@ import type {
   ProjectItem,
   ProjectPlatform,
 } from "@/data/projects";
+import { ProjectPreview } from "./ProjectPreview";
 
 interface ProjectGridProps {
   projects: ProjectItem[];
@@ -44,14 +43,54 @@ export default function ProjectGrid({
   projects,
   onSelectProject,
 }: ProjectGridProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  });
   const [selectedCategory, setSelectedCategory] = useState<
     "Todos" | ProjectCategory
-  >("Todos");
+  >(() => {
+    if (typeof window === "undefined") return "Todos";
+    const cat = new URLSearchParams(window.location.search).get("cat");
+    return CATEGORIES.includes(cat as ProjectCategory)
+      ? (cat as ProjectCategory)
+      : "Todos";
+  });
   const [selectedPlatform, setSelectedPlatform] = useState<
     "Todas" | ProjectPlatform
-  >("Todas");
-  const [sortBy, setSortBy] = useState<SortOption>("featured");
+  >(() => {
+    if (typeof window === "undefined") return "Todas";
+    const plat = new URLSearchParams(window.location.search).get("plat");
+    return PLATFORMS.includes(plat as ProjectPlatform)
+      ? (plat as ProjectPlatform)
+      : "Todas";
+  });
+  const [sortBy, setSortBy] = useState<SortOption>(() => {
+    if (typeof window === "undefined") return "featured";
+    const sort = new URLSearchParams(window.location.search).get("sort");
+    return sort === "recent" || sort === "az" ? sort : "featured";
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (query) params.set("q", query);
+    else params.delete("q");
+
+    if (selectedCategory !== "Todos") params.set("cat", selectedCategory);
+    else params.delete("cat");
+
+    if (selectedPlatform !== "Todas") params.set("plat", selectedPlatform);
+    else params.delete("plat");
+
+    if (sortBy !== "featured") params.set("sort", sortBy);
+    else params.delete("sort");
+
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}${window.location.hash}`
+      : `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [query, selectedCategory, selectedPlatform, sortBy]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -190,40 +229,11 @@ export default function ProjectGrid({
               whileHover={{ y: -4 }}
               className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#111115]/85 backdrop-blur-md transition hover:border-white/20 hover:bg-[#15151b]"
             >
-              {/* Thumbnail */}
-              <div className="relative h-36 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
-                {project.screenshotUrl ? (
-                  <Image
-                    src={project.screenshotUrl}
-                    alt={`Preview de ${project.name}`}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover object-top transition duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div
-                    className="flex h-full w-full items-end justify-between p-4"
-                    style={{
-                      background: `radial-gradient(circle at 80% 20%, ${project.accent}24, transparent 60%), linear-gradient(135deg, #121218 0%, #09090b 100%)`,
-                    }}
-                  >
-                    <span
-                      className="h-1.5 w-8 rounded-full"
-                      style={{ backgroundColor: project.accent }}
-                    />
-                    <Globe
-                      className="h-6 w-6 opacity-25"
-                      style={{ color: project.accent }}
-                    />
-                  </div>
-                )}
-
-                <div className="absolute left-3 top-3 flex items-center gap-1.5">
-                  <span className="rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 font-mono text-[10px] font-medium text-zinc-200 backdrop-blur-md">
-                    {project.platform}
-                  </span>
-                </div>
-              </div>
+              <ProjectPreview
+                project={project}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                heightClass="h-36"
+              />
 
               <div className="flex flex-1 flex-col justify-between p-5">
                 <div>

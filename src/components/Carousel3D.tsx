@@ -1,17 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Image from "next/image";
 import { motion, AnimatePresence, type PanInfo } from "framer-motion";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Info,
-  Globe,
-  Sparkles,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Info, Sparkles } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
+import { ProjectPreview } from "./ProjectPreview";
 
 interface Carousel3DProps {
   projects: ProjectItem[];
@@ -32,8 +25,17 @@ export default function Carousel3D({
 }: Carousel3DProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
 
   const total = projects.length;
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   const next = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % total);
@@ -76,6 +78,8 @@ export default function Carousel3D({
       prev();
     }
   };
+
+  const cardStepX = isCompact ? 205 : 290;
 
   return (
     <div
@@ -145,7 +149,7 @@ export default function Carousel3D({
               if (absOffset > 2) return null;
 
               const isCenter = offset === 0;
-              const translateX = offset * 290;
+              const translateX = offset * cardStepX;
               const translateZ = -absOffset * 150;
               const rotateY = offset * -24;
               const scale = isCenter ? 1 : Math.max(0.76, 1 - absOffset * 0.12);
@@ -173,7 +177,7 @@ export default function Carousel3D({
                   onClick={() => {
                     if (!isCenter) setActiveIndex(index);
                   }}
-                  className={`absolute w-[310px] sm:w-[370px] ${
+                  className={`absolute w-[300px] sm:w-[370px] ${
                     isCenter ? "cursor-default" : "cursor-pointer"
                   }`}
                 >
@@ -184,78 +188,13 @@ export default function Carousel3D({
                         : "border-white/10 hover:border-white/20"
                     }`}
                   >
-                    {/* Área visual / Preview */}
-                    <div className="relative h-44 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
-                      {project.screenshotUrl ? (
-                        <Image
-                          src={project.screenshotUrl}
-                          alt={`Preview de ${project.name}`}
-                          fill
-                          sizes="(max-width: 640px) 310px, 370px"
-                          className="object-cover object-top transition duration-500 group-hover:scale-105"
-                          draggable={false}
-                        />
-                      ) : (
-                        <div
-                          className="relative flex h-full w-full flex-col justify-between p-4"
-                          style={{
-                            background: `radial-gradient(circle at 80% 20%, ${project.accent}28, transparent 60%), linear-gradient(135deg, #121218 0%, #09090b 100%)`,
-                          }}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5">
-                              <span className="h-2 w-2 rounded-full bg-white/20" />
-                              <span className="h-2 w-2 rounded-full bg-white/20" />
-                              <span className="h-2 w-2 rounded-full bg-white/20" />
-                            </div>
-                            <span className="rounded-md border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
-                              {project.url.replace("https://", "")}
-                            </span>
-                          </div>
+                    <ProjectPreview
+                      project={project}
+                      sizes="(max-width: 640px) 300px, 370px"
+                      heightClass="h-44"
+                      draggable={false}
+                    />
 
-                          <div className="flex items-end justify-between">
-                            <div>
-                              <span
-                                className="inline-block h-1.5 w-8 rounded-full"
-                                style={{ backgroundColor: project.accent }}
-                              />
-                              <p className="mt-2 font-mono text-xs uppercase tracking-widest text-zinc-400">
-                                {project.category}
-                              </p>
-                            </div>
-                            <Globe
-                              className="h-8 w-8 opacity-25"
-                              style={{ color: project.accent }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Badge plataforma + status */}
-                      <div className="absolute left-3 top-3 flex items-center gap-1.5">
-                        <span className="rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200 backdrop-blur-md">
-                          {project.platform}
-                        </span>
-                        <span
-                          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium backdrop-blur-md ${
-                            project.isOnline === false
-                              ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
-                              : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              project.isOnline === false
-                                ? "bg-amber-400"
-                                : "bg-emerald-400"
-                            }`}
-                          />
-                          {project.isOnline === false ? "Oscilando" : project.status}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Conteúdo resumido */}
                     <div className="p-5">
                       <h3 className="truncate text-lg font-semibold text-white">
                         {project.name}
@@ -264,7 +203,6 @@ export default function Carousel3D({
                         {project.summary}
                       </p>
 
-                      {/* Tags */}
                       <div className="mt-3.5 flex flex-wrap gap-1.5">
                         {project.tags.slice(0, 3).map((tag) => (
                           <span
@@ -276,7 +214,6 @@ export default function Carousel3D({
                         ))}
                       </div>
 
-                      {/* Ações */}
                       <div
                         className={`mt-5 flex items-center gap-2 border-t border-white/10 pt-4 ${
                           isCenter ? "" : "pointer-events-none"

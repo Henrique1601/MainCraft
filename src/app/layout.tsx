@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/previews/shots-studio.png",
+        url: "/previews/shots-studio.webp",
         width: 1280,
         height: 800,
         alt: "MainCraft — Hub 3D de Projetos",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     title: "MainCraft — Hub 3D de Projetos & Sites no Ar",
     description:
       "Vitrine interativa em 3D reunindo plataformas de IA, SaaS e sites comerciais publicados.",
-    images: ["/previews/shots-studio.png"],
+    images: ["/previews/shots-studio.webp"],
   },
 };
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -16,6 +15,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
+import { ProjectPreview, StatusBadge } from "./ProjectPreview";
 
 interface ProjectModalProps {
   project: ProjectItem | null;
@@ -25,25 +25,34 @@ interface ProjectModalProps {
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
   const [viewMode, setViewMode] = useState<"print" | "live">("print");
   const [deviceMode, setDeviceMode] = useState<"desktop" | "mobile">("desktop");
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const handleClose = () => {
     setViewMode("print");
     setDeviceMode("desktop");
     onClose();
+    requestAnimationFrame(() => previousFocusRef.current?.focus());
   };
 
   useEffect(() => {
     if (!project) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const focusTimer = setTimeout(() => closeBtnRef.current?.focus(), 20);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setViewMode("print");
         setDeviceMode("desktop");
         onClose();
+        requestAnimationFrame(() => previousFocusRef.current?.focus());
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [project, onClose]);
 
   const canEmbedLive =
@@ -68,7 +77,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: "spring", stiffness: 280, damping: 24 }}
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#111115] shadow-2xl transition-all ${
+            className={`relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-white/15 bg-[#111115] shadow-2xl transition-all ${
               viewMode === "live" ? "max-w-4xl" : "max-w-lg"
             }`}
           >
@@ -134,6 +143,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 )}
 
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={handleClose}
                   aria-label="Fechar detalhes"
@@ -146,48 +156,29 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
 
             {/* Área Visual: Print ou Live Iframe */}
             {viewMode === "live" && canEmbedLive ? (
-              <div className="flex h-[420px] w-full items-center justify-center border-b border-white/10 bg-zinc-950 p-3">
+              <div className="flex flex-col items-center border-b border-white/10 bg-zinc-950 p-3">
                 <iframe
                   src={project.url}
                   title={`Preview ao vivo de ${project.name}`}
-                  className={`h-full rounded-xl border border-white/10 bg-white transition-all duration-300 ${
+                  className={`h-[min(360px,44vh)] rounded-xl border border-white/10 bg-white transition-all duration-300 ${
                     deviceMode === "mobile" ? "w-[360px]" : "w-full"
                   }`}
                   loading="lazy"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                 />
+                <p className="mt-2 text-[11px] text-zinc-500">
+                  Caso algum site bloqueie exibição embutida, clique em{" "}
+                  <strong className="text-zinc-300">Abrir projeto</strong>.
+                </p>
               </div>
             ) : (
-              <div
-                className="relative h-48 w-full border-b border-white/10 bg-zinc-950"
-                style={
-                  !project.screenshotUrl
-                    ? {
-                        background: `radial-gradient(circle at 80% 20%, ${project.accent}35, transparent 60%), linear-gradient(135deg, #13131a 0%, #09090b 100%)`,
-                      }
-                    : undefined
-                }
-              >
-                {project.screenshotUrl ? (
-                  <Image
-                    src={project.screenshotUrl}
-                    alt={project.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 512px"
-                    className="object-cover object-top"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col justify-end p-6">
-                    <span
-                      className="mb-2 h-1.5 w-10 rounded-full"
-                      style={{ backgroundColor: project.accent }}
-                    />
-                    <span className="font-mono text-xs uppercase tracking-widest text-zinc-400">
-                      {project.category}
-                    </span>
-                  </div>
-                )}
-              </div>
+              <ProjectPreview
+                project={project}
+                sizes="(max-width: 640px) 100vw, 512px"
+                heightClass="h-48"
+                showBadges={false}
+                hoverZoom={false}
+              />
             )}
 
             {/* Corpo */}
@@ -205,22 +196,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                   <Calendar className="h-3 w-3 text-zinc-400" />
                   {project.year}
                 </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 ${
-                    project.isOnline === false
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      project.isOnline === false
-                        ? "bg-amber-400"
-                        : "bg-emerald-400"
-                    }`}
-                  />
-                  {project.isOnline === false ? "Oscilando" : project.status}
-                </span>
+                <StatusBadge project={project} />
               </div>
 
               <h3

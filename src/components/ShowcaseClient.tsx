@@ -1,40 +1,91 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { ArrowDown, ArrowUp, Layers, Cpu, Globe, Code2, Terminal } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Layers,
+  Cpu,
+  Globe,
+  Code2,
+  Terminal,
+} from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
 import Navbar from "./Navbar";
 import ScrollSection3D from "./ScrollSection3D";
 import Carousel3D from "./Carousel3D";
 import ProjectGrid from "./ProjectGrid";
 import ProjectModal from "./ProjectModal";
+import CommandPalette from "./CommandPalette";
+import SectionProgressNav from "./SectionProgressNav";
 
 const Scene3D = dynamic(() => import("./Scene3D"), { ssr: false });
 
 const STACK_PILLARS = [
   {
     title: "Frontend & Motion 3D",
-    items: "Next.js 16, React 19, TypeScript, Tailwind CSS, Three.js, Framer Motion",
+    items:
+      "Next.js 16, React 19, TypeScript, Tailwind CSS, Three.js, Framer Motion",
   },
   {
     title: "Dados & Backend",
-    items: "Prisma, Drizzle, Neon Postgres, MongoDB, IndexedDB (Offline-first PWAs)",
+    items:
+      "Prisma, Drizzle, Neon Postgres, MongoDB, IndexedDB (Offline-first PWAs)",
   },
   {
     title: "IA & Automação",
-    items: "Google Gemini API, RAG, MCP Servers, OCR, Agentes Autônomos Full-Mesh",
+    items:
+      "Google Gemini API, RAG, MCP Servers, OCR, Agentes Autônomos Full-Mesh",
   },
 ];
 
 export default function ShowcaseClient({
-  projects,
+  projects: initialProjects,
 }: {
   projects: ProjectItem[];
 }) {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
+  );
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [healthMap, setHealthMap] = useState<Record<string, boolean>>({});
+
+  // Atalho global Ctrl+K / Cmd+K
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Health check assíncrono em segundo plano (não bloqueia SSR/ISR)
+  useEffect(() => {
+    let active = true;
+    fetch("/api/health")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.statuses) {
+          setHealthMap(data.statuses);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const projects = useMemo(
+    () =>
+      initialProjects.map((p) =>
+        p.id in healthMap ? { ...p, isOnline: healthMap[p.id] } : p
+      ),
+    [initialProjects, healthMap]
   );
 
   const aiProjects = useMemo(
@@ -57,7 +108,12 @@ export default function ShowcaseClient({
       {/* Cena WebGL 3D reativa ao scroll */}
       <Scene3D />
 
-      <Navbar totalProjects={projects.length} />
+      <Navbar
+        totalProjects={projects.length}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+      />
+
+      <SectionProgressNav />
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-24 sm:px-6">
         {/* HERO CLEAN & EXPLICATIVO */}
@@ -251,6 +307,13 @@ export default function ShowcaseClient({
           </p>
         </div>
       </footer>
+
+      <CommandPalette
+        projects={projects}
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onSelectProject={setSelectedProject}
+      />
 
       <ProjectModal
         project={selectedProject}

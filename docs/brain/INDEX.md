@@ -1,12 +1,13 @@
 # 🧠 Segundo Cérebro — Showcase & Portfólio 3D (`MainCraft`)
 
-Indice central de conhecimento arquitetural, decisões e aprendizados do hub de projetos.
+Índice central de conhecimento arquitetural, decisões e aprendizados do hub de projetos.
 
 ## Mapa de Documentos
-- [[DECISIONS]] — Decisões técnicas, stack e escolhas de design 3D
-- [[GOTCHAS]] — Armadilhas conhecidas (WebGL, SSR Next.js, CORS de imagens, Three.js)
+- [[DECISIONS]] — Decisões técnicas, stack, WebGL 3D, WebP, API Health & GitHub Sync
+- [[GOTCHAS]] — Armadilhas conhecidas (WebGL, SSR Next.js, React 19 ESLint, Playwright)
 
 ## Fontes de Projetos Conectadas
-- **Netlify:** 22 sites publicados coletados via MCP `netlify`
-- **Lovable:** 5 projetos/landings coletados via MCP `lovable` (com `latest_screenshot_url` e `preview_url`)
-- **Vercel:** Pendente de autorização SSO/Team (`team_wLbnbFbcsPoVrsUH0ha0Hhv2`)
+- **Vercel / GitHub (`Henrique1601`):** Projetos publicados + sincronização automática via `src/lib/github-sync.ts` (ISR 1h)
+- **Netlify:** Sites publicados coletados via MCP `netlify`
+- **Lovable:** Projetos comerciais e landings coletados via MCP `lovable`
+- **Previews:** 40 screenshots otimizados em `.webp` (`public/previews/`, 1.30 MB total)

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("MainCraft Showcase 3D", () => {
-  test("renders hero, 3D carousels, modal live preview, filters and zero console errors", async ({
+  test("renders hero, 3D carousels, Ctrl+K palette, modal live preview, filters and zero console errors", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -37,12 +37,22 @@ test.describe("MainCraft Showcase 3D", () => {
     ).toBeVisible();
 
     // Avançar o primeiro carrossel 3D
-    const nextBtn = page
-      .getByRole("button", { name: "Próximo projeto" })
-      .first();
-    await nextBtn.click();
+    await page.getByRole("button", { name: "Próximo projeto" }).first().click();
 
-    // 3. Modal + Live Preview + Escape
+    // 3. Command Palette (Ctrl+K)
+    await page.getByRole("button", { name: /Abrir busca rápida/i }).click();
+    const paletteDialog = page.getByRole("dialog", {
+      name: /Busca rápida de projetos/i,
+    });
+    await expect(paletteDialog).toBeVisible();
+    await paletteDialog
+      .getByPlaceholder(/Buscar projeto, tecnologia/i)
+      .fill("Jarvis");
+    await expect(paletteDialog.getByText("Jarvis Assistant")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(paletteDialog).toBeHidden();
+
+    // 4. Modal + Live Preview + Escape
     await page
       .locator('[data-active="true"]')
       .first()
@@ -61,15 +71,19 @@ test.describe("MainCraft Showcase 3D", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // 4. Catálogo: busca, filtro e ordenação
+    // 5. Catálogo: busca, filtros e ordenação
     const searchInput = page.getByPlaceholder("Buscar projeto ou tag...");
     await searchInput.fill("FrameCraft");
     await expect(
       page.getByRole("heading", { name: /FrameCraft Studio/i }).first()
     ).toBeVisible();
-
     await searchInput.fill("");
+
+    await page.getByRole("button", { name: "AI & Produtos" }).click();
+    await page.getByRole("button", { name: "Vercel" }).click();
     const sortSelect = page.getByLabel("Ordenar projetos");
+    await sortSelect.selectOption("recent");
+    await expect(sortSelect).toHaveValue("recent");
     await sortSelect.selectOption("az");
     await expect(sortSelect).toHaveValue("az");
 

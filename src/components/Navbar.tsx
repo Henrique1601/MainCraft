@@ -1,9 +1,17 @@
 "use client";
 
 import { motion, useScroll, useSpring } from "framer-motion";
-import { Boxes } from "lucide-react";
+import { Boxes, Search } from "lucide-react";
 
-export default function Navbar({ totalProjects }: { totalProjects: number }) {
+interface NavbarProps {
+  totalProjects: number;
+  onOpenCommandPalette: () => void;
+}
+
+export default function Navbar({
+  totalProjects,
+  onOpenCommandPalette,
+}: NavbarProps) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -46,6 +54,19 @@ export default function Navbar({ totalProjects }: { totalProjects: number }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label="Abrir busca rápida (Ctrl+K)"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+          >
+            <Search className="h-3.5 w-3.5 text-zinc-400" />
+            <span className="hidden sm:inline">Buscar</span>
+            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+              Ctrl K
+            </kbd>
+          </button>
+
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             {totalProjects} no ar
