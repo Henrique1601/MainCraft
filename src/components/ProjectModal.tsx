@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ExternalLink, Layers, Calendar, Globe, Code2 } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
@@ -10,6 +12,15 @@ interface ProjectModalProps {
 }
 
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
+  useEffect(() => {
+    if (!project) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [project, onClose]);
+
   return (
     <AnimatePresence>
       {project && (
@@ -18,6 +29,9 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
         >
           <motion.div
@@ -30,7 +44,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
           >
             {/* Header visual */}
             <div
-              className="relative h-44 w-full border-b border-white/10 bg-zinc-950"
+              className="relative h-48 w-full border-b border-white/10 bg-zinc-950"
               style={
                 !project.screenshotUrl
                   ? {
@@ -40,10 +54,12 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               }
             >
               {project.screenshotUrl ? (
-                <img
+                <Image
                   src={project.screenshotUrl}
                   alt={project.name}
-                  className="h-full w-full object-cover object-top"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 512px"
+                  className="object-cover object-top"
                 />
               ) : (
                 <div className="flex h-full flex-col justify-end p-6">
@@ -84,7 +100,10 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 </span>
               </div>
 
-              <h3 className="mt-4 text-2xl font-semibold text-white">
+              <h3
+                id="project-modal-title"
+                className="mt-4 text-2xl font-semibold text-white"
+              >
                 {project.name}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-300">

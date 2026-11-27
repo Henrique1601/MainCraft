@@ -13,9 +13,34 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://maincraft-hub.vercel.app"),
   title: "MainCraft — Hub de Projetos & Sites no Ar",
   description:
-    "Vitrine interativa em 3D reunindo plataformas de IA, produtos SaaS, landing pages comerciais e experimentos web publicados.",
+    "Vitrine interativa em 3D reunindo plataformas de IA, produtos SaaS, landing pages comerciais e projetos publicados na Vercel, Netlify, Lovable e GitHub.",
+  openGraph: {
+    title: "MainCraft — Hub 3D de Projetos & Sites no Ar",
+    description:
+      "Explore em 3D todos os projetos de IA, SaaS, landing pages comerciais e experimentos publicados no ar.",
+    url: "https://maincraft-hub.vercel.app",
+    siteName: "MainCraft Hub",
+    locale: "pt_BR",
+    type: "website",
+    images: [
+      {
+        url: "/previews/shots-studio.png",
+        width: 1280,
+        height: 800,
+        alt: "MainCraft — Hub 3D de Projetos",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MainCraft — Hub 3D de Projetos & Sites no Ar",
+    description:
+      "Vitrine interativa em 3D reunindo plataformas de IA, SaaS e sites comerciais publicados.",
+    images: ["/previews/shots-studio.png"],
+  },
 };
 
 export default function RootLayout({

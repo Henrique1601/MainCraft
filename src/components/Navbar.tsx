@@ -1,10 +1,24 @@
 "use client";
 
+import { motion, useScroll, useSpring } from "framer-motion";
 import { Boxes } from "lucide-react";
 
 export default function Navbar({ totalProjects }: { totalProjects: number }) {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#09090b]/75 backdrop-blur-xl">
+      {/* Barra de progresso no scroll */}
+      <motion.div
+        style={{ scaleX }}
+        className="h-[2px] w-full origin-left bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400"
+      />
+
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <a
           href="#topo"

@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { ArrowDown, Layers, Cpu, Globe } from "lucide-react";
+import { ArrowDown, ArrowUp, Layers, Cpu, Globe, Code2 } from "lucide-react";
 import { PROJECTS, type ProjectItem } from "@/data/projects";
 import Navbar from "./Navbar";
 import ScrollSection3D from "./ScrollSection3D";
@@ -141,6 +141,43 @@ export default function ShowcaseClient() {
             projects={PROJECTS}
             onSelectProject={setSelectedProject}
           />
+        </ScrollSection3D>
+
+        {/* SEÇÃO 4: CTA FINAL ENXUTO */}
+        <ScrollSection3D className="pt-8 pb-6">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-white/10 bg-[#111115]/80 p-8 backdrop-blur-xl sm:flex-row sm:items-center sm:p-10">
+            <div>
+              <span className="font-mono text-xs uppercase tracking-widest text-indigo-300">
+                Código & Contato
+              </span>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+                Quer explorar os repositórios ou conversar sobre um projeto?
+              </h2>
+              <p className="mt-1.5 max-w-xl text-sm text-zinc-400">
+                Todo o ecossistema está organizado e versionado no GitHub com
+                deploy contínuo.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <a
+                href="https://github.com/Henrique1601"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                <Code2 className="h-4 w-4" />
+                GitHub @Henrique1601
+              </a>
+              <a
+                href="#topo"
+                aria-label="Voltar ao topo"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08]"
+              >
+                <ArrowUp className="h-4 w-4" />
+                Topo
+              </a>
+            </div>
+          </div>
         </ScrollSection3D>
       </main>
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -55,9 +56,35 @@ export default function Carousel3D({
     return diff;
   };
 
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.x < -45 || info.velocity.x < -300) {
+      next();
+    } else if (info.offset.x > 45 || info.velocity.x > 300) {
+      prev();
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      next();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prev();
+    }
+  };
+
   return (
     <div
-      className="relative w-full py-6"
+      className="relative w-full py-6 outline-none"
+      tabIndex={0}
+      role="region"
+      aria-roledescription="carrossel 3D"
+      aria-label={title}
+      onKeyDown={handleKeyDown}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -101,15 +128,20 @@ export default function Carousel3D({
         </div>
       </div>
 
-      {/* Palco 3D Coverflow */}
-      <div className="perspective-1200 relative mx-auto h-[410px] w-full overflow-hidden sm:h-[430px]">
+      {/* Palco 3D Coverflow com suporte a Swipe */}
+      <motion.div
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.12}
+        onDragEnd={handleDragEnd}
+        className="perspective-1200 relative mx-auto h-[410px] w-full cursor-grab overflow-hidden active:cursor-grabbing sm:h-[430px]"
+      >
         <div className="preserve-3d relative flex h-full w-full items-center justify-center">
           <AnimatePresence initial={false}>
             {projects.map((project, index) => {
               const offset = getOffset(index);
               const absOffset = Math.abs(offset);
 
-              // Ocultar cards muito distantes para manter clean e leve
               if (absOffset > 2) return null;
 
               const isCenter = offset === 0;
@@ -154,11 +186,13 @@ export default function Carousel3D({
                     {/* Área visual / Preview */}
                     <div className="relative h-44 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
                       {project.screenshotUrl ? (
-                        <img
+                        <Image
                           src={project.screenshotUrl}
                           alt={`Preview de ${project.name}`}
-                          className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
-                          loading="lazy"
+                          fill
+                          sizes="(max-width: 640px) 310px, 370px"
+                          className="object-cover object-top transition duration-500 group-hover:scale-105"
+                          draggable={false}
                         />
                       ) : (
                         <div
@@ -259,7 +293,7 @@ export default function Carousel3D({
             })}
           </AnimatePresence>
         </div>
-      </div>
+      </motion.div>
 
       {/* Indicadores */}
       <div className="mt-4 flex justify-center gap-1.5">
