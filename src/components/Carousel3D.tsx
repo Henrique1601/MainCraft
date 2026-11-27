@@ -169,6 +169,7 @@ export default function Carousel3D({
                     damping: 26,
                   }}
                   style={{ zIndex }}
+                  data-active={isCenter ? "true" : "false"}
                   onClick={() => {
                     if (!isCenter) setActiveIndex(index);
                   }}
@@ -235,9 +236,21 @@ export default function Carousel3D({
                         <span className="rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200 backdrop-blur-md">
                           {project.platform}
                         </span>
-                        <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                          {project.status}
+                        <span
+                          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium backdrop-blur-md ${
+                            project.isOnline === false
+                              ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
+                              : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              project.isOnline === false
+                                ? "bg-amber-400"
+                                : "bg-emerald-400"
+                            }`}
+                          />
+                          {project.isOnline === false ? "Oscilando" : project.status}
                         </span>
                       </div>
                     </div>
@@ -264,7 +277,11 @@ export default function Carousel3D({
                       </div>
 
                       {/* Ações */}
-                      <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4">
+                      <div
+                        className={`mt-5 flex items-center gap-2 border-t border-white/10 pt-4 ${
+                          isCenter ? "" : "pointer-events-none"
+                        }`}
+                      >
                         <a
                           href={project.url}
                           target="_blank"

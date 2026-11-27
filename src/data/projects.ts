@@ -19,6 +19,7 @@ export interface ProjectItem {
   accent: string;
   screenshotUrl?: string;
   status: "No ar" | "Preview" | "Open Source";
+  isOnline?: boolean;
   year: string;
 }
 

@@ -56,7 +56,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-[#09090b] text-zinc-50 selection:bg-indigo-500/30 selection:text-indigo-200">
         {children}
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );

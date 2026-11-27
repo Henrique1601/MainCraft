@@ -3,7 +3,15 @@
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Search, ExternalLink, Info, Sparkles, Code2, Globe } from "lucide-react";
+import {
+  Search,
+  ExternalLink,
+  Info,
+  Sparkles,
+  Code2,
+  Globe,
+  ArrowUpDown,
+} from "lucide-react";
 import type {
   ProjectCategory,
   ProjectItem,
@@ -30,6 +38,8 @@ const PLATFORMS: Array<"Todas" | ProjectPlatform> = [
   "GitHub",
 ];
 
+type SortOption = "featured" | "recent" | "az";
+
 export default function ProjectGrid({
   projects,
   onSelectProject,
@@ -41,10 +51,11 @@ export default function ProjectGrid({
   const [selectedPlatform, setSelectedPlatform] = useState<
     "Todas" | ProjectPlatform
   >("Todas");
+  const [sortBy, setSortBy] = useState<SortOption>("featured");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return projects.filter((p) => {
+    const list = projects.filter((p) => {
       const matchCat =
         selectedCategory === "Todos" || p.category === selectedCategory;
       const matchPlat =
@@ -56,7 +67,17 @@ export default function ProjectGrid({
         p.tags.some((t) => t.toLowerCase().includes(q));
       return matchCat && matchPlat && matchQuery;
     });
-  }, [projects, query, selectedCategory, selectedPlatform]);
+
+    if (sortBy === "az") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    }
+    if (sortBy === "recent") {
+      return [...list].sort((a, b) => Number(b.year) - Number(a.year));
+    }
+    return [...list].sort(
+      (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+    );
+  }, [projects, query, selectedCategory, selectedPlatform, sortBy]);
 
   return (
     <div className="w-full">
@@ -76,17 +97,41 @@ export default function ProjectGrid({
           </p>
         </div>
 
-        {/* Busca */}
-        <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar projeto ou tag..."
-            className="w-full rounded-xl border border-white/10 bg-zinc-900/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none backdrop-blur-md transition focus:border-indigo-500/60"
-          />
+        {/* Busca + Ordenação */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar projeto ou tag..."
+              className="w-full rounded-xl border border-white/10 bg-zinc-900/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none backdrop-blur-md transition focus:border-indigo-500/60"
+            />
+          </div>
+
+          <div className="relative flex items-center">
+            <ArrowUpDown className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-zinc-500" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Ordenar projetos"
+              className="rounded-xl border border-white/10 bg-zinc-900/70 py-2.5 pl-8 pr-4 text-xs font-medium text-zinc-200 outline-none backdrop-blur-md transition focus:border-indigo-500/60"
+            >
+              <option value="featured">Destaques</option>
+              <option value="recent">Mais recentes</option>
+              <option value="az">Ordem A–Z</option>
+            </select>
+          </div>
         </div>
+      </div>
+
+      {/* Contador de resultados */}
+      <div className="mb-4 flex items-center justify-between text-xs text-zinc-500">
+        <span>
+          Exibindo <strong className="text-zinc-300">{filtered.length}</strong>{" "}
+          de {projects.length} projetos
+        </span>
       </div>
 
       {/* Pills de Filtro */}
