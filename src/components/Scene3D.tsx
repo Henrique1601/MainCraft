@@ -13,8 +13,12 @@ function damp(current: number, target: number, lambda: number, dt: number) {
   return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
 }
 
-function createFibonacciSpherePositions(count: number, radius: number) {
-  const positions = new Float32Array(count * 3);
+function createConstellationData(
+  count: number,
+  radius: number,
+  maxDistance: number
+) {
+  const pointPositions = new Float32Array(count * 3);
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
   for (let i = 0; i < count; i++) {
@@ -22,12 +26,42 @@ function createFibonacciSpherePositions(count: number, radius: number) {
     const r = Math.sqrt(1 - y * y);
     const theta = goldenAngle * i;
 
-    positions[i * 3] = Math.cos(theta) * r * radius;
-    positions[i * 3 + 1] = y * radius;
-    positions[i * 3 + 2] = Math.sin(theta) * r * radius;
+    pointPositions[i * 3] = Math.cos(theta) * r * radius;
+    pointPositions[i * 3 + 1] = y * radius;
+    pointPositions[i * 3 + 2] = Math.sin(theta) * r * radius;
   }
 
-  return positions;
+  const lineCoords: number[] = [];
+  const maxDistSq = maxDistance * maxDistance;
+
+  for (let i = 0; i < count; i++) {
+    const ax = pointPositions[i * 3];
+    const ay = pointPositions[i * 3 + 1];
+    const az = pointPositions[i * 3 + 2];
+
+    for (let j = i + 1; j < count; j++) {
+      const dx = ax - pointPositions[j * 3];
+      const dy = ay - pointPositions[j * 3 + 1];
+      const dz = az - pointPositions[j * 3 + 2];
+      const distSq = dx * dx + dy * dy + dz * dz;
+
+      if (distSq <= maxDistSq) {
+        lineCoords.push(
+          ax,
+          ay,
+          az,
+          pointPositions[j * 3],
+          pointPositions[j * 3 + 1],
+          pointPositions[j * 3 + 2]
+        );
+      }
+    }
+  }
+
+  return {
+    pointPositions,
+    linePositions: new Float32Array(lineCoords),
+  };
 }
 
 function ScrollReactiveGlobe({
@@ -45,7 +79,7 @@ function ScrollReactiveGlobe({
   const innerOrbitRef = useRef<THREE.Group>(null);
 
   const pointsMatRef = useRef<THREE.PointsMaterial>(null);
-  const wireMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const linesMatRef = useRef<THREE.LineBasicMaterial>(null);
   const outerRingMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const satellite1MatRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -53,18 +87,28 @@ function ScrollReactiveGlobe({
   const smoothPointer = useRef({ x: 0, y: 0 });
   const tempColor = useRef(new THREE.Color());
 
-  const sphereGeometry = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    const positions = createFibonacciSpherePositions(460, 1.22);
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    return geo;
+  const { pointsGeo, linesGeo } = useMemo(() => {
+    const { pointPositions, linePositions } = createConstellationData(
+      300,
+      1.22,
+      0.42
+    );
+
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pointPositions, 3));
+
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
+
+    return { pointsGeo: pGeo, linesGeo: lGeo };
   }, []);
 
   useEffect(() => {
     return () => {
-      sphereGeometry.dispose();
+      pointsGeo.dispose();
+      linesGeo.dispose();
     };
-  }, [sphereGeometry]);
+  }, [pointsGeo, linesGeo]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -91,7 +135,6 @@ function ScrollReactiveGlobe({
       dt
     );
 
-    // Transição suave de cor conforme o scroll
     if (p < 0.55) {
       tempColor.current.lerpColors(COLOR_INDIGO, COLOR_EMERALD, p / 0.55);
     } else {
@@ -106,8 +149,8 @@ function ScrollReactiveGlobe({
     if (pointsMatRef.current) {
       pointsMatRef.current.color.lerp(tempColor.current, colorFactor);
     }
-    if (wireMatRef.current) {
-      wireMatRef.current.color.lerp(tempColor.current, colorFactor);
+    if (linesMatRef.current) {
+      linesMatRef.current.color.lerp(tempColor.current, colorFactor);
     }
     if (outerRingMatRef.current) {
       outerRingMatRef.current.color.lerp(tempColor.current, colorFactor);
@@ -189,43 +232,39 @@ function ScrollReactiveGlobe({
         floatIntensity={reducedMotion ? 0 : 0.35}
       >
         <group ref={globeRef}>
-          {/* Núcleo metálico escuro reflexivo */}
+          {/* Núcleo metálico escuro para contraste da constelação */}
           <mesh>
-            <sphereGeometry args={[1.06, 32, 32]} />
+            <sphereGeometry args={[1.08, 32, 32]} />
             <meshStandardMaterial
-              color="#0b1020"
-              emissive="#1e1b4b"
-              emissiveIntensity={0.35}
-              metalness={0.9}
-              roughness={0.18}
+              color="#090d1a"
+              emissive="#17153b"
+              emissiveIntensity={0.3}
+              metalness={0.92}
+              roughness={0.2}
               transparent
-              opacity={0.85}
+              opacity={0.86}
             />
           </mesh>
 
-          {/* Malha geodésica fina */}
-          <mesh>
-            <icosahedronGeometry args={[1.15, 2]} />
-            <meshStandardMaterial
-              ref={wireMatRef}
+          {/* Arestas da Constelação 3D (1 único draw call) */}
+          <lineSegments geometry={linesGeo}>
+            <lineBasicMaterial
+              ref={linesMatRef}
               color="#6366f1"
-              emissive="#312e81"
-              emissiveIntensity={0.5}
-              wireframe
               transparent
-              opacity={0.18}
+              opacity={0.32}
             />
-          </mesh>
+          </lineSegments>
 
-          {/* Nuvem de pontos Fibonacci sobre a esfera */}
-          <points geometry={sphereGeometry}>
+          {/* Nós luminosos da Constelação Fibonacci */}
+          <points geometry={pointsGeo}>
             <pointsMaterial
               ref={pointsMatRef}
-              color="#818cf8"
-              size={0.032}
+              color="#a5b4fc"
+              size={0.038}
               sizeAttenuation
               transparent
-              opacity={0.9}
+              opacity={0.95}
             />
           </points>
         </group>
