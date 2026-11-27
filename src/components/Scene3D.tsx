@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
@@ -13,28 +13,63 @@ function damp(current: number, target: number, lambda: number, dt: number) {
   return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
 }
 
-function ScrollReactiveSculpture({
+function createFibonacciSpherePositions(count: number, radius: number) {
+  const positions = new Float32Array(count * 3);
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const theta = goldenAngle * i;
+
+    positions[i * 3] = Math.cos(theta) * r * radius;
+    positions[i * 3 + 1] = y * radius;
+    positions[i * 3 + 2] = Math.sin(theta) * r * radius;
+  }
+
+  return positions;
+}
+
+function ScrollReactiveGlobe({
   targetProgress,
+  pointerTarget,
   reducedMotion,
 }: {
   targetProgress: React.MutableRefObject<number>;
+  pointerTarget: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const outerRingRef = useRef<THREE.Mesh>(null);
-  const innerRingRef = useRef<THREE.Mesh>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
-  const coreMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const ringMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const globeRef = useRef<THREE.Group>(null);
+  const outerOrbitRef = useRef<THREE.Group>(null);
+  const innerOrbitRef = useRef<THREE.Group>(null);
+
+  const pointsMatRef = useRef<THREE.PointsMaterial>(null);
+  const wireMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const outerRingMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const satellite1MatRef = useRef<THREE.MeshStandardMaterial>(null);
+
   const smoothProgress = useRef(0);
+  const smoothPointer = useRef({ x: 0, y: 0 });
   const tempColor = useRef(new THREE.Color());
 
+  const sphereGeometry = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const positions = createFibonacciSpherePositions(460, 1.22);
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    return geo;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      sphereGeometry.dispose();
+    };
+  }, [sphereGeometry]);
+
   useFrame((state, rawDelta) => {
-    // Clamp de delta evita saltos em picos de scroll rápido
     const dt = Math.min(rawDelta, 0.05);
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
 
-    // Inércia exponencial suave independente de FPS
     smoothProgress.current = damp(
       smoothProgress.current,
       targetProgress.current,
@@ -43,7 +78,20 @@ function ScrollReactiveSculpture({
     );
     const p = smoothProgress.current;
 
-    // Transição suave de cor conforme a seção do scroll
+    smoothPointer.current.x = damp(
+      smoothPointer.current.x,
+      reducedMotion ? 0 : pointerTarget.current.x,
+      4.5,
+      dt
+    );
+    smoothPointer.current.y = damp(
+      smoothPointer.current.y,
+      reducedMotion ? 0 : pointerTarget.current.y,
+      4.5,
+      dt
+    );
+
+    // Transição suave de cor conforme o scroll
     if (p < 0.55) {
       tempColor.current.lerpColors(COLOR_INDIGO, COLOR_EMERALD, p / 0.55);
     } else {
@@ -54,17 +102,26 @@ function ScrollReactiveSculpture({
       );
     }
 
-    if (coreMatRef.current) {
-      coreMatRef.current.color.lerp(tempColor.current, 1 - Math.exp(-5 * dt));
+    const colorFactor = 1 - Math.exp(-5 * dt);
+    if (pointsMatRef.current) {
+      pointsMatRef.current.color.lerp(tempColor.current, colorFactor);
     }
-    if (ringMatRef.current) {
-      ringMatRef.current.color.lerp(tempColor.current, 1 - Math.exp(-5 * dt));
+    if (wireMatRef.current) {
+      wireMatRef.current.color.lerp(tempColor.current, colorFactor);
+    }
+    if (outerRingMatRef.current) {
+      outerRingMatRef.current.color.lerp(tempColor.current, colorFactor);
+    }
+    if (satellite1MatRef.current) {
+      satellite1MatRef.current.color.lerp(tempColor.current, colorFactor);
     }
 
     if (groupRef.current) {
-      const targetX = Math.sin(p * Math.PI * 2) * 1.4 + 1.35;
-      const targetY = THREE.MathUtils.lerp(0.25, -0.5, p);
-      const targetZ = THREE.MathUtils.lerp(0, -1.5, Math.sin(p * Math.PI));
+      const targetX =
+        Math.sin(p * Math.PI * 2) * 1.35 + 1.35 + smoothPointer.current.x * 0.18;
+      const targetY =
+        THREE.MathUtils.lerp(0.22, -0.45, p) + smoothPointer.current.y * 0.14;
+      const targetZ = THREE.MathUtils.lerp(0, -1.4, Math.sin(p * Math.PI));
 
       groupRef.current.position.x = damp(
         groupRef.current.position.x,
@@ -84,104 +141,140 @@ function ScrollReactiveSculpture({
         8,
         dt
       );
+    }
 
-      groupRef.current.rotation.y = damp(
-        groupRef.current.rotation.y,
-        p * Math.PI * 3.2 + t * 0.12,
+    if (globeRef.current) {
+      globeRef.current.rotation.y = damp(
+        globeRef.current.rotation.y,
+        p * Math.PI * 3.0 + t * 0.14 + smoothPointer.current.x * 0.35,
         8,
         dt
       );
-      groupRef.current.rotation.x = damp(
-        groupRef.current.rotation.x,
-        p * Math.PI * 1.4 + 0.2,
+      globeRef.current.rotation.x = damp(
+        globeRef.current.rotation.x,
+        p * Math.PI * 1.1 + 0.18 - smoothPointer.current.y * 0.25,
         8,
         dt
       );
     }
 
     if (!reducedMotion) {
-      if (outerRingRef.current) {
-        outerRingRef.current.rotation.z += dt * 0.25;
-        outerRingRef.current.rotation.x = damp(
-          outerRingRef.current.rotation.x,
-          Math.PI / 3 + p * 1.2,
+      if (outerOrbitRef.current) {
+        outerOrbitRef.current.rotation.z += dt * 0.28;
+        outerOrbitRef.current.rotation.x = damp(
+          outerOrbitRef.current.rotation.x,
+          Math.PI / 3 + p * 1.1,
           8,
           dt
         );
       }
 
-      if (innerRingRef.current) {
-        innerRingRef.current.rotation.y -= dt * 0.35;
-        innerRingRef.current.rotation.z = damp(
-          innerRingRef.current.rotation.z,
-          -Math.PI / 4 - p * 1.5,
+      if (innerOrbitRef.current) {
+        innerOrbitRef.current.rotation.z -= dt * 0.38;
+        innerOrbitRef.current.rotation.y = damp(
+          innerOrbitRef.current.rotation.y,
+          -Math.PI / 4 - p * 1.4,
           8,
           dt
         );
-      }
-
-      if (coreRef.current) {
-        coreRef.current.rotation.y += dt * 0.2;
-        coreRef.current.rotation.x += dt * 0.1;
       }
     }
   });
 
   return (
-    <group ref={groupRef} position={[1.35, 0.25, 0]}>
+    <group ref={groupRef} position={[1.35, 0.22, 0]}>
       <Float
-        speed={reducedMotion ? 0 : 1.4}
-        rotationIntensity={reducedMotion ? 0 : 0.3}
-        floatIntensity={reducedMotion ? 0 : 0.45}
+        speed={reducedMotion ? 0 : 1.3}
+        rotationIntensity={reducedMotion ? 0 : 0.2}
+        floatIntensity={reducedMotion ? 0 : 0.35}
       >
-        <mesh ref={coreRef}>
-          <icosahedronGeometry args={[1.05, 1]} />
-          <meshStandardMaterial
-            ref={coreMatRef}
-            color="#6366f1"
-            emissive="#312e81"
-            emissiveIntensity={0.65}
-            wireframe
-            transparent
-            opacity={0.55}
-          />
-        </mesh>
+        <group ref={globeRef}>
+          {/* Núcleo metálico escuro reflexivo */}
+          <mesh>
+            <sphereGeometry args={[1.06, 32, 32]} />
+            <meshStandardMaterial
+              color="#0b1020"
+              emissive="#1e1b4b"
+              emissiveIntensity={0.35}
+              metalness={0.9}
+              roughness={0.18}
+              transparent
+              opacity={0.85}
+            />
+          </mesh>
 
-        <mesh>
-          <octahedronGeometry args={[0.62, 0]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0284c7"
-            emissiveIntensity={0.45}
-            roughness={0.2}
-            metalness={0.85}
-            transparent
-            opacity={0.35}
-          />
-        </mesh>
+          {/* Malha geodésica fina */}
+          <mesh>
+            <icosahedronGeometry args={[1.15, 2]} />
+            <meshStandardMaterial
+              ref={wireMatRef}
+              color="#6366f1"
+              emissive="#312e81"
+              emissiveIntensity={0.5}
+              wireframe
+              transparent
+              opacity={0.18}
+            />
+          </mesh>
 
-        <mesh ref={outerRingRef}>
-          <torusGeometry args={[1.65, 0.015, 8, 64]} />
-          <meshStandardMaterial
-            ref={ringMatRef}
-            color="#818cf8"
-            emissive="#4f46e5"
-            emissiveIntensity={0.7}
-            transparent
-            opacity={0.5}
-          />
-        </mesh>
+          {/* Nuvem de pontos Fibonacci sobre a esfera */}
+          <points geometry={sphereGeometry}>
+            <pointsMaterial
+              ref={pointsMatRef}
+              color="#818cf8"
+              size={0.032}
+              sizeAttenuation
+              transparent
+              opacity={0.9}
+            />
+          </points>
+        </group>
 
-        <mesh ref={innerRingRef}>
-          <torusGeometry args={[1.32, 0.01, 8, 56]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0ea5e9"
-            emissiveIntensity={0.6}
-            transparent
-            opacity={0.4}
-          />
-        </mesh>
+        {/* Órbita externa + satélite */}
+        <group ref={outerOrbitRef} rotation={[Math.PI / 3, 0.2, 0]}>
+          <mesh>
+            <torusGeometry args={[1.68, 0.012, 8, 72]} />
+            <meshStandardMaterial
+              ref={outerRingMatRef}
+              color="#818cf8"
+              emissive="#4f46e5"
+              emissiveIntensity={0.65}
+              transparent
+              opacity={0.45}
+            />
+          </mesh>
+          <mesh position={[1.68, 0, 0]}>
+            <sphereGeometry args={[0.045, 12, 12]} />
+            <meshStandardMaterial
+              ref={satellite1MatRef}
+              color="#a5b4fc"
+              emissive="#818cf8"
+              emissiveIntensity={1.5}
+            />
+          </mesh>
+        </group>
+
+        {/* Órbita interna + satélite ciano */}
+        <group ref={innerOrbitRef} rotation={[-Math.PI / 3, -0.4, 0]}>
+          <mesh>
+            <torusGeometry args={[1.42, 0.009, 8, 64]} />
+            <meshStandardMaterial
+              color="#38bdf8"
+              emissive="#0ea5e9"
+              emissiveIntensity={0.6}
+              transparent
+              opacity={0.35}
+            />
+          </mesh>
+          <mesh position={[-1.42, 0, 0]}>
+            <sphereGeometry args={[0.036, 12, 12]} />
+            <meshStandardMaterial
+              color="#7dd3fc"
+              emissive="#38bdf8"
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+        </group>
       </Float>
     </group>
   );
@@ -190,6 +283,7 @@ function ScrollReactiveSculpture({
 export default function Scene3D() {
   const targetProgress = useRef(0);
   const maxScrollRef = useRef(1);
+  const pointerTarget = useRef({ x: 0, y: 0 });
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -201,7 +295,6 @@ export default function Scene3D() {
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     media.addEventListener("change", onChange);
 
-    // Cacheia maxScroll fora do evento scroll para evitar layout thrashing/reflow
     const measureMaxScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       maxScrollRef.current = max > 0 ? max : 1;
@@ -218,24 +311,31 @@ export default function Scene3D() {
       );
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      pointerTarget.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerTarget.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+
     measureMaxScroll();
     const resizeObserver = new ResizeObserver(measureMaxScroll);
     resizeObserver.observe(document.documentElement);
 
     window.addEventListener("resize", measureMaxScroll, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     return () => {
       media.removeEventListener("change", onChange);
       resizeObserver.disconnect();
       window.removeEventListener("resize", measureMaxScroll);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
     };
   }, []);
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 opacity-80"
+      className="pointer-events-none fixed inset-0 z-0 opacity-85"
       aria-hidden="true"
     >
       <Canvas
@@ -248,11 +348,12 @@ export default function Scene3D() {
         }}
       >
         <ambientLight intensity={0.45} />
-        <pointLight position={[6, 6, 6]} intensity={1.4} color="#818cf8" />
-        <pointLight position={[-6, -4, 4]} intensity={0.9} color="#38bdf8" />
+        <pointLight position={[6, 6, 6]} intensity={1.6} color="#818cf8" />
+        <pointLight position={[-6, -4, 4]} intensity={1.1} color="#38bdf8" />
 
-        <ScrollReactiveSculpture
+        <ScrollReactiveGlobe
           targetProgress={targetProgress}
+          pointerTarget={pointerTarget}
           reducedMotion={reducedMotion}
         />
 
