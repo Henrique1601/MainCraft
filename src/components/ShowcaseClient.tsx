@@ -2,7 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -41,6 +47,38 @@ const STACK_PILLARS = [
   },
 ];
 
+function AnimatedCounter({ value }: { value: number }) {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.round(latest));
+
+  useEffect(() => {
+    const controls = animate(count, value, {
+      duration: 0.9,
+      ease: "easeOut",
+    });
+    return () => controls.stop();
+  }, [count, value]);
+
+  return <motion.span>{rounded}</motion.span>;
+}
+
+const heroContainer = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08 },
+  },
+};
+
+const heroItem = {
+  hidden: { opacity: 0, y: 18 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: "easeOut" as const },
+  },
+};
+
 export default function ShowcaseClient({
   projects: initialProjects,
 }: {
@@ -52,7 +90,9 @@ export default function ShowcaseClient({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [healthMap, setHealthMap] = useState<Record<string, boolean>>({});
 
-  // Atalho global Ctrl+K / Cmd+K
+  const { scrollY } = useScroll();
+  const scrollHintOpacity = useTransform(scrollY, [0, 120], [1, 0]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -64,7 +104,6 @@ export default function ShowcaseClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Health check assíncrono em segundo plano (não bloqueia SSR/ISR)
   useEffect(() => {
     let active = true;
     fetch("/api/health")
@@ -105,7 +144,6 @@ export default function ShowcaseClient({
 
   return (
     <div id="topo" className="relative min-h-screen bg-[#09090b] text-zinc-50">
-      {/* Cena WebGL 3D reativa ao scroll */}
       <Scene3D />
 
       <Navbar
@@ -116,42 +154,54 @@ export default function ShowcaseClient({
       <SectionProgressNav />
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-24 sm:px-6">
-        {/* HERO CLEAN & EXPLICATIVO */}
-        <section className="flex min-h-[78vh] flex-col justify-center py-12">
+        {/* HERO CLEAN & STAGGER EDITORIAL */}
+        <section className="relative flex min-h-[78vh] flex-col justify-center py-12">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: "easeOut" }}
+            variants={heroContainer}
+            initial="hidden"
+            animate="show"
             className="max-w-3xl"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md">
+            <motion.div
+              variants={heroItem}
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md"
+            >
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
               Portfólio & Ecossistema Digital
-            </div>
+            </motion.div>
 
-            <h1 className="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
+            <motion.h1
+              variants={heroItem}
+              className="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-6xl sm:leading-[1.08]"
+            >
               Todos os meus projetos{" "}
               <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
                 no ar
               </span>
               , em um só lugar.
-            </h1>
+            </motion.h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+            <motion.p
+              variants={heroItem}
+              className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg"
+            >
               Uma vitrine interativa e resumida reunindo plataformas de IA,
               aplicações SaaS, landing pages comerciais e projetos publicados
               na Vercel, Netlify, Lovable e GitHub.
-            </p>
+            </motion.p>
 
-            {/* Métricas resumidas */}
-            <div className="mt-8 grid max-w-xl grid-cols-3 gap-3 sm:gap-4">
+            {/* Métricas com Count-Up */}
+            <motion.div
+              variants={heroItem}
+              className="mt-8 grid max-w-xl grid-cols-3 gap-3 sm:gap-4"
+            >
               <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
                 <div className="flex items-center gap-2 text-xs text-zinc-400">
                   <Globe className="h-3.5 w-3.5 text-indigo-400" />
                   Publicados
                 </div>
                 <p className="mt-1.5 text-2xl font-semibold text-white">
-                  {projects.length}
+                  <AnimatedCounter value={projects.length} />
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
@@ -160,7 +210,7 @@ export default function ShowcaseClient({
                   IA & Craft
                 </div>
                 <p className="mt-1.5 text-2xl font-semibold text-white">
-                  {aiProjects.length}
+                  <AnimatedCounter value={aiProjects.length} />
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#111115]/75 p-4 backdrop-blur-md">
@@ -169,26 +219,46 @@ export default function ShowcaseClient({
                   Comerciais
                 </div>
                 <p className="mt-1.5 text-2xl font-semibold text-white">
-                  {commercialProjects.length}
+                  <AnimatedCounter value={commercialProjects.length} />
                 </p>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <a
+            <motion.div
+              variants={heroItem}
+              className="mt-9 flex flex-wrap items-center gap-3"
+            >
+              <motion.a
+                whileTap={{ scale: 0.97 }}
                 href="#produtos"
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
               >
                 Explorar em 3D
                 <ArrowDown className="h-4 w-4" />
-              </a>
-              <a
+              </motion.a>
+              <motion.a
+                whileTap={{ scale: 0.97 }}
                 href="#catalogo"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-white/25 hover:bg-white/[0.08]"
               >
                 Ver índice completo
-              </a>
-            </div>
+              </motion.a>
+            </motion.div>
+          </motion.div>
+
+          {/* Hint de Scroll reativo */}
+          <motion.div
+            style={{ opacity: scrollHintOpacity }}
+            className="pointer-events-none mt-12 hidden items-center gap-2 text-xs text-zinc-500 sm:flex"
+          >
+            <motion.span
+              animate={{ y: [0, 5, 0] }}
+              transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+              className="inline-flex h-6 w-4 items-start justify-center rounded-full border border-white/20 p-1"
+            >
+              <span className="h-1.5 w-1 rounded-full bg-indigo-400" />
+            </motion.span>
+            <span>Role para animar em 3D</span>
           </motion.div>
         </section>
 
@@ -276,7 +346,8 @@ export default function ShowcaseClient({
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <a
+              <motion.a
+                whileTap={{ scale: 0.97 }}
                 href="https://github.com/Henrique1601"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -284,15 +355,16 @@ export default function ShowcaseClient({
               >
                 <Code2 className="h-4 w-4" />
                 GitHub @Henrique1601
-              </a>
-              <a
+              </motion.a>
+              <motion.a
+                whileTap={{ scale: 0.97 }}
                 href="#topo"
                 aria-label="Voltar ao topo"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08]"
               >
                 <ArrowUp className="h-4 w-4" />
                 Topo
-              </a>
+              </motion.a>
             </div>
           </div>
         </ScrollSection3D>

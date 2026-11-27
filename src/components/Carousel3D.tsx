@@ -113,22 +113,24 @@ export default function Carousel3D({
             {String(activeIndex + 1).padStart(2, "0")} /{" "}
             {String(total).padStart(2, "0")}
           </span>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={prev}
             aria-label="Projeto anterior"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-zinc-900/80 text-zinc-300 transition hover:border-white/25 hover:bg-zinc-800 hover:text-white"
           >
             <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={next}
             aria-label="Próximo projeto"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-zinc-900/80 text-zinc-300 transition hover:border-white/25 hover:bg-zinc-800 hover:text-white"
           >
             <ChevronRight className="h-5 w-5" />
-          </button>
+          </motion.button>
         </div>
       </div>
 
