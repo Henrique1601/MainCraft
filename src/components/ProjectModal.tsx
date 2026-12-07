@@ -13,6 +13,8 @@ import {
   Smartphone,
   Eye,
   Image as ImageIcon,
+  Copy,
+  Check,
 } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
 import { ProjectPreview, StatusBadge } from "./ProjectPreview";
@@ -25,14 +27,30 @@ interface ProjectModalProps {
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
   const [viewMode, setViewMode] = useState<"print" | "live">("print");
   const [deviceMode, setDeviceMode] = useState<"desktop" | "mobile">("desktop");
+  const [copied, setCopied] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const handleClose = () => {
     setViewMode("print");
     setDeviceMode("desktop");
+    setCopied(false);
     onClose();
     requestAnimationFrame(() => previousFocusRef.current?.focus());
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!project) return;
+    const shareUrl = `${window.location.origin}/?project=${encodeURIComponent(
+      project.id
+    )}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Fallback silencioso
+    }
   };
 
   useEffect(() => {
@@ -224,7 +242,24 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 <span className="truncate font-mono text-xs text-zinc-500">
                   {project.url.replace("https://", "")}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/10"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-400" />
+                        Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        Copiar link
+                      </>
+                    )}
+                  </button>
                   {project.repoUrl && (
                     <a
                       href={project.repoUrl}

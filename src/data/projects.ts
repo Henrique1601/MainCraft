@@ -23,8 +23,90 @@ export interface ProjectItem {
   year: string;
 }
 
+export interface RoadmapItem {
+  id: string;
+  name: string;
+  summary: string;
+  eta: string;
+  tags: string[];
+}
+
+export const ROADMAP_ITEMS: RoadmapItem[] = [
+  {
+    id: "iacraft-local",
+    name: "IAcraft Local Lab",
+    summary:
+      "Guia e painel de experimentação para modelos LLM locais e privados via Ollama.",
+    eta: "Em desenvolvimento",
+    tags: ["Ollama", "Local AI", "Privacidade"],
+  },
+  {
+    id: "escricraft-v2",
+    name: "EscriCraft 3D Office v2",
+    summary:
+      "Evolução do escritório virtual 3D para acompanhar agentes autônomos em tempo real.",
+    eta: "Em evolução",
+    tags: ["Three.js", "Multi-Agentes", "WebGL"],
+  },
+  {
+    id: "atlascraft-release",
+    name: "AtlasCraft Dual-Pane",
+    summary:
+      "Empacotamento e release oficial Windows para o gerenciador de arquivos em Tauri v2 + Rust.",
+    eta: "Próxima release",
+    tags: ["Tauri v2", "Rust", "Windows"],
+  },
+];
+
 export const PROJECTS: ProjectItem[] = [
   // === AI & PRODUTOS (DESTAQUES VERCEL / NETLIFY / GITHUB) ===
+  {
+    id: "busca-craft",
+    name: "BuscaCraft",
+    summary: "Painel de ofertas B2B de eletrônicos com Supabase RPCs e Excel/WhatsApp.",
+    description:
+      "Painel rápido para busca e filtragem de ofertas B2B de eletrônicos usando Supabase RPCs, importação de planilhas Excel e compartilhamento ágil via WhatsApp.",
+    url: "https://busca-craft.vercel.app",
+    platform: "Vercel",
+    category: "AI & Produtos",
+    tags: ["Supabase", "B2B", "TypeScript"],
+    featured: true,
+    accent: "#38bdf8",
+    screenshotUrl: "/previews/busca-craft.webp",
+    status: "No ar",
+    year: "2026",
+  },
+  {
+    id: "escricraft",
+    name: "EscriCraft",
+    summary: "Escritório virtual 3D para agentes de IA (Claude, Gemini, Codex e Antigravity).",
+    description:
+      "Ambiente virtual 3D interativo para visualizar e coordenar agentes autônomos de engenharia trabalhando em equipe.",
+    url: "https://github.com/Henrique1601/EscriCraft",
+    repoUrl: "https://github.com/Henrique1601/EscriCraft",
+    platform: "GitHub",
+    category: "AI & Produtos",
+    tags: ["3D Office", "AI Agents", "Open Source"],
+    featured: true,
+    accent: "#a855f7",
+    status: "Open Source",
+    year: "2026",
+  },
+  {
+    id: "mainsitecraft",
+    name: "MainSiteCraft",
+    summary: "Escritório de Agentes & Painel Central (Prospector CRM, SocialCraft e Canal Dark).",
+    description:
+      "Painel central unificando operações de agentes de prospecção, criação de conteúdo social e automação de canais.",
+    url: "https://github.com/Henrique1601/MainSiteCraft",
+    repoUrl: "https://github.com/Henrique1601/MainSiteCraft",
+    platform: "GitHub",
+    category: "AI & Produtos",
+    tags: ["Painel Central", "Agentes", "Open Source"],
+    accent: "#6366f1",
+    status: "Open Source",
+    year: "2026",
+  },
   {
     id: "shots-studio",
     name: "FrameCraft Studio (Shots)",
@@ -629,6 +711,36 @@ export const PROJECTS: ProjectItem[] = [
     accent: "#ec4899",
     screenshotUrl: "/previews/vivi-henrique.webp",
     status: "No ar",
+    year: "2026",
+  },
+  {
+    id: "atlascraft",
+    name: "AtlasCraft",
+    summary: "Gerenciador de arquivos Windows dual-pane em Tauri v2, Rust e React.",
+    description:
+      "Explorador de arquivos moderno de dois painéis para Windows construído com Tauri v2, backend em Rust e interface em React + TypeScript.",
+    url: "https://github.com/Henrique1601/AtlasCraft",
+    repoUrl: "https://github.com/Henrique1601/AtlasCraft",
+    platform: "GitHub",
+    category: "Utilitários & Labs",
+    tags: ["Tauri v2", "Rust", "Windows"],
+    accent: "#f59e0b",
+    status: "Open Source",
+    year: "2026",
+  },
+  {
+    id: "comgascraft",
+    name: "ComgasCraft",
+    summary: "Automação para download em lote e renomeação de faturas Comgás 2ª via.",
+    description:
+      "Ferramenta em Python e Playwright para automatizar coleta, download em lote e organização padronizada de faturas em PDF.",
+    url: "https://github.com/Henrique1601/ComgasCraft",
+    repoUrl: "https://github.com/Henrique1601/ComgasCraft",
+    platform: "GitHub",
+    category: "Utilitários & Labs",
+    tags: ["Python", "Playwright", "Automação"],
+    accent: "#0ea5e9",
+    status: "Open Source",
     year: "2026",
   },
   {

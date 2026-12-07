@@ -4,7 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Html, OrbitControls, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
-import type { ProjectItem } from "@/data/projects";
+import type { ProjectCategory, ProjectItem } from "@/data/projects";
+
+const CONSTELLATION_FILTERS: Array<"Todos" | ProjectCategory> = [
+  "Todos",
+  "AI & Produtos",
+  "Comercial & Landings",
+  "Utilitários & Labs",
+];
 
 const COLOR_INDIGO = new THREE.Color("#6366f1");
 const COLOR_EMERALD = new THREE.Color("#10b981");
@@ -69,12 +76,14 @@ function ProjectOrbitNode({
   project,
   position,
   isHovered,
+  dimmed,
   onHover,
   onSelect,
 }: {
   project: ProjectItem;
   position: [number, number, number];
   isHovered: boolean;
+  dimmed: boolean;
   onHover: (id: string | null) => void;
   onSelect: (project: ProjectItem) => void;
 }) {
@@ -83,7 +92,7 @@ function ProjectOrbitNode({
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     if (!meshRef.current) return;
-    const targetScale = isHovered ? 1.75 : 1;
+    const targetScale = isHovered ? 1.75 : dimmed ? 0.55 : 1.05;
     meshRef.current.scale.setScalar(
       damp(meshRef.current.scale.x, targetScale, 12, dt)
     );
@@ -113,7 +122,9 @@ function ProjectOrbitNode({
         <meshStandardMaterial
           color={project.accent}
           emissive={project.accent}
-          emissiveIntensity={isHovered ? 2.4 : 1.15}
+          emissiveIntensity={isHovered ? 2.4 : dimmed ? 0.2 : 1.25}
+          transparent
+          opacity={dimmed && !isHovered ? 0.22 : 1}
         />
       </mesh>
 
@@ -155,6 +166,7 @@ function ScrollReactiveGlobe({
   reducedMotion,
   interactive,
   projects,
+  categoryFilter,
   onSelectProject,
 }: {
   targetProgress: React.MutableRefObject<number>;
@@ -162,6 +174,7 @@ function ScrollReactiveGlobe({
   reducedMotion: boolean;
   interactive: boolean;
   projects: ProjectItem[];
+  categoryFilter: "Todos" | ProjectCategory;
   onSelectProject: (project: ProjectItem) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -392,6 +405,10 @@ function ScrollReactiveGlobe({
                 project={project}
                 position={position}
                 isHovered={hoveredId === project.id}
+                dimmed={
+                  categoryFilter !== "Todos" &&
+                  project.category !== categoryFilter
+                }
                 onHover={setHoveredId}
                 onSelect={onSelectProject}
               />
@@ -462,6 +479,9 @@ export default function Scene3D({
   const targetProgress = useRef(0);
   const maxScrollRef = useRef(1);
   const pointerTarget = useRef({ x: 0, y: 0 });
+  const [categoryFilter, setCategoryFilter] = useState<
+    "Todos" | ProjectCategory
+  >("Todos");
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -539,6 +559,7 @@ export default function Scene3D({
           reducedMotion={reducedMotion}
           interactive={interactive}
           projects={projects}
+          categoryFilter={categoryFilter}
           onSelectProject={onSelectProject}
         />
 
@@ -568,7 +589,25 @@ export default function Scene3D({
       {!interactive ? (
         <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/40 via-transparent to-[#09090b]" />
       ) : (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex flex-col items-center justify-center gap-3 px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center justify-center gap-2.5 px-4">
+          {/* Filtro por categoria dentro da Constelação 3D */}
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#111115]/90 p-1 shadow-xl backdrop-blur-xl">
+            {CONSTELLATION_FILTERS.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                  categoryFilter === cat
+                    ? "bg-indigo-500 text-white"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/15 bg-[#111115]/90 px-4 py-2 text-xs text-zinc-300 shadow-2xl backdrop-blur-xl">
             <span>
               Arraste para girar • Passe o mouse nos nós ({projects.length}{" "}

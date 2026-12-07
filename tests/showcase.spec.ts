@@ -39,12 +39,16 @@ test.describe("MainCraft Showcase 3D", () => {
     // Avançar o primeiro carrossel 3D
     await page.getByRole("button", { name: "Próximo projeto" }).first().click();
 
-    // 3. Modo Constelação 3D Interativo
+    // 3. Modo Constelação 3D Interativo + Filtro por categoria
     const constellationBtn = page.getByRole("button", {
       name: /Constelação 3D/i,
     });
     await constellationBtn.click();
     await expect(page.getByText(/Arraste para girar/i)).toBeVisible();
+    await page
+      .locator("div.fixed")
+      .getByRole("button", { name: "AI & Produtos" })
+      .click();
     await page.getByRole("button", { name: /Voltar ao site/i }).click();
     await expect(page.getByText(/Arraste para girar/i)).toBeHidden();
 

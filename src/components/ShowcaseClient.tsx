@@ -17,8 +17,9 @@ import {
   Globe,
   Code2,
   Terminal,
+  Rocket,
 } from "lucide-react";
-import type { ProjectItem } from "@/data/projects";
+import { ROADMAP_ITEMS, type ProjectItem } from "@/data/projects";
 import Navbar from "./Navbar";
 import ScrollSection3D from "./ScrollSection3D";
 import Carousel3D from "./Carousel3D";
@@ -85,11 +86,29 @@ export default function ShowcaseClient({
   projects: ProjectItem[];
 }) {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
-    null
+    () => {
+      if (typeof window === "undefined") return null;
+      const pid = new URLSearchParams(window.location.search).get("project");
+      return pid ? initialProjects.find((p) => p.id === pid) ?? null : null;
+    }
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [constellationMode, setConstellationMode] = useState(false);
   const [healthMap, setHealthMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (selectedProject) {
+      params.set("project", selectedProject.id);
+    } else {
+      params.delete("project");
+    }
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}${window.location.hash}`
+      : `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [selectedProject]);
 
   const { scrollY } = useScroll();
   const scrollHintOpacity = useTransform(scrollY, [0, 120], [1, 0]);
@@ -338,6 +357,59 @@ export default function ShowcaseClient({
             projects={projects}
             onSelectProject={setSelectedProject}
           />
+        </ScrollSection3D>
+
+        {/* SEÇÃO 4.5: EM CONSTRUÇÃO / ROADMAP */}
+        <ScrollSection3D className="py-10">
+          <div className="rounded-3xl border border-white/10 bg-[#111115]/75 p-6 backdrop-blur-xl sm:p-8">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-amber-300">
+                  <Rocket className="h-3.5 w-3.5" />
+                  Em Construção • Roadmap
+                </div>
+                <h2 className="mt-1.5 text-xl font-semibold text-white">
+                  Próximos lançamentos no radar
+                </h2>
+              </div>
+              <span className="text-xs text-zinc-500">
+                Sobem para os carrosséis 3D assim que forem para o ar
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {ROADMAP_ITEMS.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-white">
+                        {item.name}
+                      </h3>
+                      <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                        {item.eta}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                      {item.summary}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {item.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-white/5 bg-white/[0.03] px-2 py-0.5 text-[10px] text-zinc-400"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </ScrollSection3D>
 
         {/* SEÇÃO 5: CTA FINAL ENXUTO */}
